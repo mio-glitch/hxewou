@@ -36,6 +36,10 @@ h2{font-size:16px;margin:26px 0 4px}
 .mini.pri{background:var(--ac);color:var(--bg);border-color:var(--ac)}
 .lnk{background:none;border:0;color:var(--sub);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
 .orig{font-size:11px;color:var(--sub);margin-top:4px}
+.addb{width:100%;margin-top:8px;border:1.5px dashed var(--ln);background:transparent;color:var(--tx);border-radius:10px;padding:10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.cats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.catb{border:1.5px solid var(--ln);background:var(--card);color:var(--tx);border-radius:14px;padding:22px 8px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.catb b{font-size:16px}.catb span{font-size:12px;color:var(--sub)}
 /* grid */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .card{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;position:relative;background:var(--card);border:1.5px solid var(--ln);border-radius:12px;overflow:hidden;cursor:pointer;text-align:left;padding:0;font:inherit;color:inherit}
@@ -99,9 +103,9 @@ const DEF=[
 const $=s=>document.querySelector(s),won=n=>n.toLocaleString('ko-KR')+'원',esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY='cb26fw_outfit_v1';
 function fresh(){return DEF.map(o=>o.s.map(s=>({pid:s[2],color:s[3],size:''})))}
-let S=fresh();
-try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.S&&v.S.length===3&&v.S.every((o,i)=>o.length===DEF[i].s.length)){S=v.S;setTimeout(()=>{$('#memo').value=v.memo||''})}}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify({S,memo:$('#memo').value}))}catch(e){}}
+let S=fresh(),X=[[],[],[]];
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.S&&v.S.length===3&&v.S.every((o,i)=>o.length===DEF[i].s.length)){S=v.S;if(v.X&&v.X.length===3)X=v.X;setTimeout(()=>{$('#memo').value=v.memo||''})}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,X,memo:$('#memo').value}))}catch(e){}}
 function sizeSel(p,v){if(p.sz.length===1)return '<span class="lb">'+p.sz[0]+'</span>';return '<select data-k="size"><option value="">사이즈 선택</option>'+p.sz.map(z=>'<option'+(z===v?' selected':'')+'>'+z+'</option>').join('')+'</select>'}
 function colorSel(p,v){const o=p.col.slice();if(p.more)o.push(MORE);return '<select data-k="color">'+o.map(c=>'<option'+(c===v?' selected':'')+'>'+c+'</option>').join('')+'</select>'}
 function sizeOf(st,p){return p.sz.length===1?p.sz[0]:st.size}
@@ -115,11 +119,12 @@ function renderOuts(){
     else h+='<div class="nm" style="color:var(--sub)">비워둠</div><div class="ctl"><button class="mini pri" data-act="swap">아이템 고르기</button></div>';
     if(chgItem||chgCol)h+='<div class="orig">제안: '+esc(P[d[2]].n)+' / '+d[3]+' · <button class="lnk" data-act="undo">되돌리기</button></div>';
     else if(p&&(d[0]==='상의2'||d[0]==='예비'))h+='<div class="orig"><button class="lnk" data-act="clear">이 칸 빼기</button></div>';
-    return h+'</div></div>'}).join('')+'</div>').join('');
+    return h+'</div></div>'}).join('')+X[oi].map((st,xi)=>{const p=P[st.pid];
+      return '<div class="slot" data-o="'+oi+'" data-x="'+xi+'"><img src="'+p.img+'" alt="" data-act="info"><div class="sb"><span class="lb ch">추가 · '+p.c+'</span><div class="nm">'+(p.st?'<span class="star">★</span> ':'')+esc(p.n)+'</div><div class="ctl">'+colorSel(p,st.color)+sizeSel(p,st.size)+'<button class="mini" data-act="swap">바꾸기</button>'+(p.url?'<a class="mini" style="text-decoration:none" href="'+p.url+'" target="_blank" rel="noopener">상품 보기 ↗</a>':'')+'</div><div class="orig"><button class="lnk" data-act="del">삭제</button></div></div></div>'}).join('')+'<button class="addb" data-act="add" data-o="'+oi+'">+ 아이템 추가</button></div>').join('');
 }
 let flt='all';
 const FL=[['all','전체'],['st','★ 주력'],['아우터','아우터'],['상의','상의'],['하의','하의']];
-function usedIn(pid){const r=[];S.forEach((o,oi)=>o.forEach((s,si)=>{if(s.pid===pid)r.push(oi+1)}));return [...new Set(r)]}
+function usedIn(pid){const r=[];S.forEach((o,oi)=>o.concat(X[oi]).forEach(s=>{if(s.pid===pid)r.push(oi+1)}));return [...new Set(r)]}
 function card(p,act){const u=usedIn(p.id);return '<button class="card'+(p.st?' st':'')+'" data-p="'+p.id+'" data-act="'+act+'">'+(p.st?'<span class="tag">★ 주력</span>':'')+(u.length?'<span class="use">착장'+u.join('·')+'</span>':'')+'<img loading="lazy" alt="" src="'+p.img+'"><div class="in"><b>'+esc(p.n)+'</b><span>'+won(p.pr)+' · '+p.col.length+(p.more?'+':'')+'컬러</span></div></button>'}
 function renderList(){
   $('#flt').innerHTML=FL.map(f=>'<button class="chip'+(flt===f[0]?' on':'')+'" data-f="'+f[0]+'">'+f[1]+'</button>').join('');
@@ -128,7 +133,7 @@ function renderList(){
     h+='<div class="cat">'+c+' ('+v.length+')</div><div class="grid">'+v.map(p=>card(p,'detail')).join('')+'</div>'}
   $('#list').innerHTML=h;$('#cntAll').textContent='42종 · ★ 주력 '+P.filter(p=>p.st).length+'종';
 }
-function foot(){let n=0,miss=0;S.forEach(o=>o.forEach(s=>{if(s.pid!=null){n++;if(!sizeOf(s,P[s.pid]))miss++}}));$('#fc').innerHTML='착장 3세트 · '+n+'칸 선택'+(miss?' · <span class="warn">사이즈 미선택 '+miss+'칸</span>':'')}
+function foot(){let n=0,miss=0;S.forEach((o,oi)=>o.concat(X[oi]).forEach(s=>{if(s.pid!=null){n++;if(!sizeOf(s,P[s.pid]))miss++}}));$('#fc').innerHTML='착장 3세트 · '+n+'칸 선택'+(miss?' · <span class="warn">사이즈 미선택 '+miss+'칸</span>':'')}
 function all(){renderOuts();renderList();foot();save();$('#out').style.display='none'}
 function setSlot(oi,si,pid){const st=S[oi][si],p=P[pid],keep=p.col.includes(st.color)?st.color:(pid===DEF[oi].s[si][2]?DEF[oi].s[si][3]:p.col[0]);S[oi][si]={pid,color:keep,size:''}}
 /* sheet */
@@ -140,37 +145,53 @@ function openPicker(oi,si){pick=[oi,si];const d=DEF[oi].s[si];pickAll=!d[1];draw
 function drawPicker(){const [oi,si]=pick,d=DEF[oi].s[si],cat=d[1]||P[S[oi][si].pid||d[2]].c;
   const v=P.filter(p=>pickAll||p.c===cat).sort((a,b)=>b.st-a.st);
   openSheet('<div class="sh"><b>착장 '+(oi+1)+' · '+d[0]+' 바꾸기</b><button class="x" data-act="close">✕</button></div><div class="bar">'+(d[1]?'<button class="chip'+(pickAll?'':' on')+'" data-pa="0">'+cat+'만</button>':'')+'<button class="chip'+(pickAll?' on':'')+'" data-pa="1">전체</button></div><p class="sub">넣고 싶은 아이템을 누르면 바로 바뀌어요. <span class="star">★</span> 주력 아이템이 앞에 나와요.</p><div class="grid">'+v.map(p=>card(p,'pickit')).join('')+'</div>')}
+let add=null,addCat='';
+function openAdd(oi,xi){add=[oi,xi==null?null:xi];addCat=xi==null?'':P[X[oi][xi].pid].c;drawAdd()}
+function drawAdd(){const [oi,xi]=add,ttl='착장 '+(oi+1)+' · '+(xi==null?'아이템 추가':'추가 아이템 바꾸기');
+  let h='<div class="sh"><b>'+ttl+'</b><button class="x" data-act="close">✕</button></div>';
+  if(!addCat){h+='<p class="sub">먼저 카테고리를 골라 주세요.</p><div class="cats">'+['아우터','상의','하의'].map(c=>'<button class="catb" data-ac="'+c+'"><b>'+c+'</b><span>'+P.filter(p=>p.c===c).length+'종</span></button>').join('')+'</div>'}
+  else{const v=P.filter(p=>p.c===addCat).sort((a,b)=>b.st-a.st);
+    h+='<div class="bar">'+['아우터','상의','하의'].map(c=>'<button class="chip'+(c===addCat?' on':'')+'" data-ac="'+c+'">'+c+'</button>').join('')+'</div><p class="sub">아이템을 누르면 착장에 추가돼요. 컬러·사이즈는 추가된 칸에서 고르면 돼요.</p><div class="grid">'+v.map(p=>card(p,'additem')).join('')+'</div>'}
+  openSheet(h)}
+function addItem(oi,xi,pid){const p=P[pid],o={pid,color:p.col[0],size:''};if(xi==null)X[oi].push(o);else{if(p.col.includes(X[oi][xi].color))o.color=X[oi][xi].color;X[oi][xi]=o}}
 let detPid=null;
 function openDetail(pid){detPid=pid;const p=P[pid];
   let puts='';DEF.forEach((o,oi)=>o.s.forEach((d,si)=>{if(d[4])return;if(d[1]&&d[1]!==p.c)return;const cur=S[oi][si].pid===pid;puts+='<button class="mini'+(cur?'':' pri')+'" data-act="put" data-o="'+oi+'" data-s="'+si+'"'+(cur?' disabled':'')+'>착장'+(oi+1)+' '+d[0]+(cur?' (들어가 있음)':'에 넣기')+'</button>'}));
   openSheet('<div class="sh"><b>'+(p.st?'<span class="star">★</span> ':'')+esc(p.n)+'</b><button class="x" data-act="close">✕</button></div><div class="det"><img src="'+p.img+'" alt=""><img src="'+p.sub+'" alt=""></div>'+
   (p.url?'<a class="mini pri" style="display:inline-block;text-decoration:none;margin-bottom:6px" href="'+p.url+'" target="_blank" rel="noopener">자사몰에서 컬러·상세 보기 ↗</a>':'')+'<div class="kv"><b>분류</b>'+p.c+(p.st?' · 브랜드 주력 아이템':'')+'</div><div class="kv"><b>컬러</b>'+p.col.join(', ')+(p.more?' 외 8':'')+'</div><div class="kv"><b>사이즈</b>'+p.sz.join(', ')+'</div><div class="kv"><b>TAG가</b>'+won(p.pr)+'</div><div class="kv"><b>혼용율</b>'+esc(p.mat)+'</div><p class="sub" style="margin-top:8px">'+esc(p.d)+'</p>'+
-  (puts?'<div class="sub" style="margin-top:12px;font-weight:700">착장에 넣기</div><div class="puts">'+puts+'</div>':'<p class="sub">아우터는 확정된 3종이라 교체할 수 없어요.</p>'))}
+  '<div class="sub" style="margin-top:12px;font-weight:700">착장 칸 바꾸기</div><div class="puts">'+puts+'</div><div class="sub" style="margin-top:12px;font-weight:700">착장에 하나 더 추가</div><div class="puts">'+[0,1,2].map(oi=>'<button class="mini" data-act="putadd" data-o="'+oi+'">+ 착장'+(oi+1)+'에 추가</button>').join('')+'</div>')}
 document.addEventListener('click',e=>{
   const f=e.target.closest('[data-f]');if(f){flt=f.dataset.f;renderList();return}
+  const ac=e.target.closest('[data-ac]');if(ac){addCat=ac.dataset.ac;drawAdd();return}
   const pa=e.target.closest('[data-pa]');if(pa){pickAll=pa.dataset.pa==='1';drawPicker();return}
   const a=e.target.closest('[data-act]');if(!a)return;const act=a.dataset.act,sl=a.closest('.slot');
   if(act==='close')return closeSheet();
   if(act==='detail')return openDetail(+a.dataset.p);
   if(act==='pickit'){setSlot(pick[0],pick[1],+a.dataset.p);closeSheet();all();return}
+  if(act==='add')return openAdd(+a.dataset.o,null);
+  if(act==='additem'){addItem(add[0],add[1],+a.dataset.p);closeSheet();all();return}
+  if(act==='putadd'){addItem(+a.dataset.o,null,detPid);closeSheet();all();return}
   if(act==='put'){setSlot(+a.dataset.o,+a.dataset.s,detPid);closeSheet();all();return}
-  if(!sl)return;const oi=+sl.dataset.o,si=+sl.dataset.s;
+  if(!sl)return;const oi=+sl.dataset.o;
+  if(sl.dataset.x!=null){const xi=+sl.dataset.x;if(act==='swap')return openAdd(oi,xi);if(act==='info')return openDetail(X[oi][xi].pid);if(act==='del'){X[oi].splice(xi,1);all()}return}
+  const si=+sl.dataset.s;
   if(act==='swap')return openPicker(oi,si);
   if(act==='info'&&S[oi][si].pid!=null)return openDetail(S[oi][si].pid);
   if(act==='undo'){const d=DEF[oi].s[si];S[oi][si]={pid:d[2],color:d[3],size:''};all()}
   if(act==='clear'){S[oi][si]={pid:null,color:'',size:''};all()}
 });
-document.addEventListener('change',e=>{const k=e.target.dataset.k,sl=e.target.closest('.slot');if(!k||!sl)return;S[+sl.dataset.o][+sl.dataset.s][k]=e.target.value;renderOuts();foot();save();$('#out').style.display='none'});
+document.addEventListener('change',e=>{const k=e.target.dataset.k,sl=e.target.closest('.slot');if(!k||!sl)return;(sl.dataset.x!=null?X[+sl.dataset.o][+sl.dataset.x]:S[+sl.dataset.o][+sl.dataset.s])[k]=e.target.value;renderOuts();foot();save();$('#out').style.display='none'});
 $('#memo').oninput=save;
-$('#resetAll').onclick=()=>{if(confirm('착장을 전부 브랜드 제안대로 되돌릴까요?')){S=fresh();all()}};
+$('#resetAll').onclick=()=>{if(confirm('착장을 전부 브랜드 제안대로 되돌릴까요? (추가한 아이템도 지워져요)')){S=fresh();X=[[],[],[]];all()}};
 $('#go').onclick=()=>{
   const L=['[시티브리즈 26FW 착장 선택]'];let miss=0;
-  DEF.forEach((o,oi)=>{L.push('','■ 착장 '+(oi+1)+' ('+o.t+')');o.s.forEach((d,si)=>{const st=S[oi][si];
+  DEF.forEach((o,oi)=>{L.push('','■ 착장 '+(oi+1));o.s.forEach((d,si)=>{const st=S[oi][si];
     if(st.pid==null){L.push('- '+d[0]+': 빼기');return}
     const p=P[st.pid],z=sizeOf(st,p);if(!z)miss++;
     let line='- '+d[0]+': '+p.n+' / '+st.color+' / '+(z||'사이즈 미선택');
     if(st.pid!==d[2])line+='  ※변경 (제안: '+P[d[2]].n+' '+d[3]+')';else if(st.color!==d[3])line+='  ※컬러 변경 (제안: '+d[3]+')';
-    L.push(line)})});
+    L.push(line)});
+    X[oi].forEach(st=>{const p=P[st.pid],z=sizeOf(st,p);if(!z)miss++;L.push('- 추가('+p.c+'): '+p.n+' / '+st.color+' / '+(z||'사이즈 미선택'))})});
   const m=$('#memo').value.trim();if(m)L.push('','요청사항: '+m);
   $('#txt').value=L.join('\n');$('#out').style.display='block';$('#cpm').innerHTML=miss?'<span class="warn">사이즈를 안 고른 칸이 '+miss+'개 있어요.</span>':'';$('#out').scrollIntoView({behavior:'smooth'});
 };
